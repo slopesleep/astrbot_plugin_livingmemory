@@ -9,7 +9,7 @@
 
 > **修改声明 · 2026-12-26**
 >
-> waterwm 基于 [lxfight 的 LivingMemory 2.18.1](https://github.com/lxfight-s-Astrbot-Plugins/astrbot_plugin_livingmemory/tree/bc3d7f07a6f836cf48d1d5e5b793b1a39dd145a8) 维护[此分支](https://github.com/waterwm/astrbot_plugin_livingmemory)，沿用 [AGPL-3.0](LICENSE) 许可证。此分支增加了微信个人记忆、按会话区分来源的召回和管理视图，并更新了仓库地址。
+> slopesleep 基于 [lxfight 的 LivingMemory 2.18.1](https://github.com/lxfight-s-Astrbot-Plugins/astrbot_plugin_livingmemory/tree/bc3d7f07a6f836cf48d1d5e5b793b1a39dd145a8) 维护[此分支](https://github.com/slopesleep/astrbot_plugin_livingmemory)，沿用 [AGPL-3.0](LICENSE) 许可证。此分支增加了微信个人记忆、按会话区分来源的召回和管理视图，并更新了仓库地址。
 
 <p align="center">
   <a href="https://lxfight-s-astrbot-plugins.github.io/astrbot_plugin_livingmemory/"><strong>使用文档</strong></a> ·
@@ -26,7 +26,7 @@ LivingMemory 让 AstrBot 记住你的口味、约定和项目进度。聊到相�
 
 ## 微信个人记忆（此分支）
 
-通过 [waterwm 的仓库](https://github.com/waterwm/astrbot_plugin_livingmemory) 安装此分支。微信原生适配器（`wechat_native`）要开启独立会话（`unique_session=true`），让群会话包含实际发言人的微信 ID。插件的 **微信原生个人记忆**（`filtering_settings.wechat_person_memory`）默认开启。
+通过 [slopesleep 的仓库](https://github.com/slopesleep/astrbot_plugin_livingmemory) 安装此分支。微信原生适配器（`wechat_native`）要开启独立会话（`unique_session=true`），让群会话包含实际发言人的微信 ID。插件的 **微信原生个人记忆**（`filtering_settings.wechat_person_memory`）默认开启。
 
 - 作用域使用 `session` 或启用会话过滤的 `legacy`，开启人格过滤，关闭频道记忆。不同适配器实例、机器人账号、微信用户 ID 和人格分别处理。昵称相同不会关联。
 - 本人私聊可以检索自己在各群独立会话里的长期记忆。群聊只检索该成员在当前群的长期记忆。白名单、群黑名单和独立隔离名单继续生效。
