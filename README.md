@@ -7,6 +7,10 @@
   <img src="docs/public/images/cover-zh.webp" width="100%" alt="LivingMemory · AstrBot 长期记忆插件">
 </picture>
 
+> **修改声明 · 2026-12-26**
+>
+> waterwm 基于 [lxfight 的 LivingMemory 2.18.1](https://github.com/lxfight-s-Astrbot-Plugins/astrbot_plugin_livingmemory/tree/bc3d7f07a6f836cf48d1d5e5b793b1a39dd145a8) 维护[此分支](https://github.com/waterwm/astrbot_plugin_livingmemory)，沿用 [AGPL-3.0](LICENSE) 许可证。本次仅更新插件仓库地址和说明文档，记忆存储与召回逻辑保持上游实现。
+
 <p align="center">
   <a href="https://lxfight-s-astrbot-plugins.github.io/astrbot_plugin_livingmemory/"><strong>使用文档</strong></a> ·
   <a href="https://lxfight-s-astrbot-plugins.github.io/astrbot_plugin_livingmemory/webui"><strong>管理界面</strong></a> ·

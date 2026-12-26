@@ -7,6 +7,10 @@
   <img src="docs/public/images/cover-en.webp" width="100%" alt="LivingMemory · Long-term memory for AstrBot">
 </picture>
 
+> **Modification notice · 2026-12-26**
+>
+> waterwm maintains [this fork](https://github.com/waterwm/astrbot_plugin_livingmemory) of [LivingMemory 2.18.1 by lxfight](https://github.com/lxfight-s-Astrbot-Plugins/astrbot_plugin_livingmemory/tree/bc3d7f07a6f836cf48d1d5e5b793b1a39dd145a8) under [AGPL-3.0](LICENSE). This revision updates only the repository URL and documentation. Memory storage and recall remain unchanged.
+
 <p align="center">
   <a href="https://lxfight-s-astrbot-plugins.github.io/astrbot_plugin_livingmemory/en/"><strong>Documentation</strong></a> ·
   <a href="https://lxfight-s-astrbot-plugins.github.io/astrbot_plugin_livingmemory/en/webui"><strong>Dashboard</strong></a> ·
