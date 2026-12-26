@@ -16,6 +16,7 @@ from ..astrbot_compat import (
 )
 from ..base.config_manager import ConfigManager
 from ..memory_scope import adapter_access, resolve_event_memory_access
+from ..wechat_memory import source_label, visible_hits
 from ..retrieval.recall_trace import trace_request_context
 from .agentic_recall_common import json_result as _json_result
 
@@ -99,7 +100,10 @@ class MemorySearchTool(FunctionTool[AstrAgentContext]):
             event = context.context.event
             with adapter_access(self.config_manager, event):
                 access = await resolve_event_memory_access(
-                    self.config_manager, self.context, event
+                    self.config_manager,
+                    self.context,
+                    event,
+                    read_engine=self.memory_engine,
                 )
                 if not access.allowed:
                     return _json_result(
@@ -119,6 +123,7 @@ class MemorySearchTool(FunctionTool[AstrAgentContext]):
                 session_filtered = (
                     recall_scope is not None
                     and recall_scope == event.unified_msg_origin
+                    and not access.person_scopes
                 )
                 # 检索过滤只看 recall_persona_id：关闭人格过滤时它为空，
                 # 但 access.persona_id 仍保留真实人格供写入使用（#438）。
@@ -154,6 +159,7 @@ class MemorySearchTool(FunctionTool[AstrAgentContext]):
                         search_kwargs["extra_scopes"] = extra_scopes
                     memories = await self.memory_engine.search_memories(**search_kwargs)
 
+                memories = visible_hits(access, memories)
                 serialized_results = []
                 for memory in memories:
                     metadata = (
@@ -169,7 +175,29 @@ class MemorySearchTool(FunctionTool[AstrAgentContext]):
                         "create_time": metadata.get("create_time"),
                         "last_access_time": metadata.get("last_access_time"),
                     }
-                    if include_source and metadata.get("has_source"):
+                    if access.wechat_origin:
+                        item["origin"] = source_label(metadata)
+                    if (
+                        include_source
+                        and metadata.get("has_source")
+                        and access.wechat_origin
+                    ):
+                        from .memory_evidence_reader import read_memory_evidence_core
+
+                        evidence = await read_memory_evidence_core(
+                            memory_engine=self.memory_engine,
+                            recall_session_id=access.scope,
+                            recall_persona_id=access.recall_persona_id,
+                            memory_id=memory.doc_id,
+                            include_source=True,
+                            extra_scopes=access.extra_read_scopes,
+                            verify_wechat=True,
+                        )
+                        if evidence.get("status") != "success":
+                            continue
+                        item["source_status"] = evidence["source_status"]
+                        item["source_messages"] = evidence["source_messages"]
+                    elif include_source and metadata.get("has_source"):
                         get_source = getattr(
                             self.memory_engine, "get_memory_source", None
                         )

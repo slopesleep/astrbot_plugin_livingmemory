@@ -2,12 +2,21 @@
 
 from __future__ import annotations
 
+import logging
 import re
 from collections.abc import Sequence
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
 from typing import Any
+
+from .wechat_memory import (
+    Origin,
+    current_origin,
+    group_scopes,
+    matches_event,
+    parse_origin,
+)
 
 GLOBAL_MEMORY_SCOPE = "livingmemory:global"
 CHANNEL_SCOPE_PREFIX = "livingmemory:channel"
@@ -259,6 +268,8 @@ class EventMemoryAccess:
     channel_scope: str | None = None
     recall_persona_id: str | None = None
     legacy_scopes: tuple[str, ...] = ()
+    wechat_origin: Origin | None = None
+    person_scopes: tuple[str, ...] = ()
 
     def profile_scope(self, event: Any) -> str | None:
         """Keep shared memory retrieval separate from personal profile access."""
@@ -278,11 +289,12 @@ class EventMemoryAccess:
         """检索时并联的附加作用域（频道公共记忆 + 旧格式用户作用域）。"""
         scopes = [self.channel_scope] if self.channel_scope else []
         scopes.extend(self.legacy_scopes)
+        scopes.extend(self.person_scopes)
         return scopes
 
 
 async def resolve_event_memory_access(
-    config: Any, context: Any, event: Any
+    config: Any, context: Any, event: Any, *, read_engine: Any = None
 ) -> EventMemoryAccess:
     """一次解析事件的白名单、人格与记忆作用域。
 
@@ -305,16 +317,36 @@ async def resolve_event_memory_access(
     persona_filtering = bool(
         _config_get(config, "filtering_settings.use_persona_filtering", True)
     )
+    scope = resolve_memory_scope(config, event)
+    channel = resolve_channel_memory_scope(config, event)
+    # 扩展只读检索，写入、删除、反思和跨插件 API 均保留原权限。
+    origin = None
+    expanded = ()
+    if (
+        read_engine is not None
+        and persona_filtering
+        and not _config_get(config, "channel_memory.enabled", False)
+    ):
+        origin = current_origin(config, event, scope)
+        if origin and not origin.room:
+            try:
+                expanded = await group_scopes(config, read_engine, origin, persona_id)
+            except Exception:
+                logging.getLogger(__name__).warning(
+                    "微信个人记忆索引不可用，仅检索当前会话", exc_info=True
+                )
     return EventMemoryAccess(
         allowed=True,
         persona_id=persona_id,
-        scope=resolve_memory_scope(config, event),
-        channel_scope=resolve_channel_memory_scope(config, event),
+        scope=scope,
+        channel_scope=channel,
+        wechat_origin=origin,
+        person_scopes=expanded,
         recall_persona_id=persona_id if persona_filtering else None,
         # 解耦模式下并联检索旧格式用户作用域，历史记忆不迁移也能召回（#442）。
         legacy_scopes=(
             legacy_user_scopes(config, event, known_platform_names(context))
-            if user_scope_ignores_platform(config)
+            if not origin and user_scope_ignores_platform(config)
             else ()
         ),
     )
@@ -522,6 +554,14 @@ def is_event_memory_allowed(config: Any, event: Any) -> bool:
     # 黑名单优先：命中即拒绝，与白名单是否开启无关
     if is_group_blacklisted(config, event):
         return False
+    # 拒绝原生会话与事件实际发送人不符的请求，避免回退到他人的会话。
+    if (
+        _config_get(config, "filtering_settings.wechat_person_memory", True)
+        and _event_value(event, "get_platform_name") == "wechat_native"
+    ):
+        origin = parse_origin(_event_value(event, "unified_msg_origin"))
+        if origin and not matches_event(origin, event):
+            return False
     if not _config_get(config, "access_control.whitelist_enabled", False):
         return True
     allowed = {

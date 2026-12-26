@@ -112,6 +112,7 @@ class FilteringConfig(BaseModel):
 
     use_persona_filtering: bool = True
     use_session_filtering: bool = True
+    wechat_person_memory: bool = True
     memory_scope_mode: str = Field(
         default="legacy", pattern="^(legacy|session|user|global)$"
     )

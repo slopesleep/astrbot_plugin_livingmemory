@@ -123,13 +123,12 @@ class MemoryReadTool(FunctionTool[AstrAgentContext]):
                 }
             )
 
-        (
-            event,
-            recall_session_id,
-            recall_persona_id,
-            extra_scopes,
-            access_error,
-        ) = await resolve_tool_access(self.config_manager, self.context, context)
+        event, access, access_error = await resolve_tool_access(
+            self.config_manager, self.context, context, read_engine=self.memory_engine
+        )
+        recall_session_id = access.scope
+        recall_persona_id = access.recall_persona_id
+        extra_scopes = access.extra_read_scopes
         with adapter_access(self.config_manager, event):
             if access_error is not None:
                 return bounded_status(
@@ -161,6 +160,7 @@ class MemoryReadTool(FunctionTool[AstrAgentContext]):
                         memory_id=memory_id,
                         include_source=include_source,
                         extra_scopes=extra_scopes,
+                        verify_wechat=bool(access.wechat_origin),
                     ),
                 )
             except asyncio.CancelledError:

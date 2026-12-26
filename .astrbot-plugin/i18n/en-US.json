@@ -270,6 +270,10 @@
                 "description": "Isolate Memories by Session",
                 "hint": "Used only when Memory Scope Mode is Legacy. When enabled, each session is isolated; when disabled, memories are not filtered by session."
             },
+            "wechat_person_memory": {
+                "description": "WeChat Native personal memory",
+                "hint": "Private chats may recall the same user’s group memories. Groups stay local. Requires separate sessions and persona filtering, with channel memory off. Explicitly isolated sessions stay separate."
+            },
             "memory_scope_mode": {
                 "description": "Memory Scope Mode",
                 "hint": "Legacy preserves existing settings; Per Session isolates each origin; Per User shares memory across chats for the same platform user; Global shares memory everywhere. Switching the mode does not migrate existing memories: run /lmem migrate-scope <target> apply.",

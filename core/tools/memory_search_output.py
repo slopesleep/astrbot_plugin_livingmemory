@@ -2,10 +2,11 @@
 
 from typing import Any
 
+from ..wechat_memory import source_label
 from .agentic_recall_common import bounded_status, json_result
 from .memory_evidence_output import fitting_prefix, paginate_evidence
 
-_COMPACT_FIELDS = {"id", "memory_id", "content", "match_basis", "truncated"}
+_COMPACT_FIELDS = {"origin", "id", "memory_id", "content", "match_basis", "truncated"}
 _SOURCE_FIELDS = {"source_status", "source_messages", "has_more", "next_cursor"}
 
 
@@ -18,6 +19,7 @@ def format_search_result(
     budget: Any,
     evidence_by_id: dict[int, dict],
     include_source: bool,
+    label_wechat: bool = False,
 ) -> str:
     max_chars = budget.max_result_chars
     candidates = []
@@ -58,6 +60,8 @@ def format_search_result(
             "has_source": bool(metadata.get("has_source")),
             "match_basis": outcome.match_basis.get(memory.doc_id, ""),
         }
+        if label_wechat:
+            item["origin"] = source_label(metadata)
         if include_source:
             has_source_page = bool(evidence.get("source_messages"))
             source_status = evidence.get(

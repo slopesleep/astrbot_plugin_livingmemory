@@ -9,7 +9,7 @@
 
 > **Modification notice · 2026-12-26**
 >
-> waterwm maintains [this fork](https://github.com/waterwm/astrbot_plugin_livingmemory) of [LivingMemory 2.18.1 by lxfight](https://github.com/lxfight-s-Astrbot-Plugins/astrbot_plugin_livingmemory/tree/bc3d7f07a6f836cf48d1d5e5b793b1a39dd145a8) under [AGPL-3.0](LICENSE). This revision updates only the repository URL and documentation. Memory storage and recall remain unchanged.
+> waterwm maintains [this fork](https://github.com/waterwm/astrbot_plugin_livingmemory) of [LivingMemory 2.18.1 by lxfight](https://github.com/lxfight-s-Astrbot-Plugins/astrbot_plugin_livingmemory/tree/bc3d7f07a6f836cf48d1d5e5b793b1a39dd145a8) under [AGPL-3.0](LICENSE). This fork adds WeChat personal memory, source-aware recall and a read-only view under Profiles. With WeChat Native per-member sessions, session and persona filtering on and channel memory off, private chats can recall that user's own group memories. Each group sees only the member's memories from that group. Storage stays separate. Disable `filtering_settings.wechat_person_memory` (on by default) and reload to stop cross-session recall.
 
 <p align="center">
   <a href="https://lxfight-s-astrbot-plugins.github.io/astrbot_plugin_livingmemory/en/"><strong>Documentation</strong></a> ·

@@ -16,6 +16,7 @@ from ..base.exceptions import LowQualityMemoryError
 from ..base.usage_metrics import record_llm_usage
 from ..models.conversation_models import Message
 from ..models.memory_atom import MemoryAtom
+from ..wechat_memory import parse_origin
 from .atom_classifier import classify_atoms
 from .memory_processor_parse import (
     apply_source_time_tags,
@@ -770,6 +771,14 @@ class MemoryProcessor:
 
             # 构建 system_prompt，嵌入人格提示
             system_prompt = await self._build_system_prompt_with_persona(persona_id)
+            if self.config.get("wechat_person_memory", True) and parse_origin(
+                getattr(messages[0], "session_id", None)
+            ):
+                system_prompt += (
+                    "\n微信个人记忆：key_facts 每条只写一个可独立核实的事实，保留主体、否定和日期。"
+                    "同一事件和事件的附加细节分条记录，例如用户买猫与猫的名字分别记录。"
+                    "只依据本会话，不能将他人发言、引用、猜测或助手转述当成本人确认。"
+                )
             logger.debug(f"[MemoryProcessor] System Prompt: {system_prompt[:200]}...")
 
             llm_response_text = await self._call_llm_with_retry(

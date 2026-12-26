@@ -5,7 +5,11 @@ from datetime import datetime
 from datetime import time as dt_time
 from typing import Any
 
-from ..memory_scope import resolve_event_identity, resolve_event_memory_access
+from ..memory_scope import (
+    EventMemoryAccess,
+    resolve_event_identity,
+    resolve_event_memory_access,
+)
 from .memory_evidence_output import fitting_prefix
 
 
@@ -35,8 +39,12 @@ def bounded_status(data: dict[str, Any], max_chars: int = 500) -> str:
 
 
 async def resolve_tool_access(
-    config_manager: Any, plugin_context: Any, wrapper_context: Any
-) -> tuple[Any, str | None, str | None, list[str] | None, dict[str, Any] | None]:
+    config_manager: Any,
+    plugin_context: Any,
+    wrapper_context: Any,
+    *,
+    read_engine: Any = None,
+) -> tuple[Any, EventMemoryAccess, dict[str, Any] | None]:
     """解析工具调用的访问上下文；不允许时返回错误结构。
 
     Args:
@@ -46,21 +54,16 @@ async def resolve_tool_access(
         wrapper_context: 工具调用层的 ContextWrapper，仅用于取当前事件。
 
     Returns:
-        (event, recall_session_id, recall_persona_id, extra_scopes, error)。
-        ``extra_scopes`` 是频道公共记忆与旧格式用户作用域的并联列表；
+        (event, access, error)。仅只读工具传入 read_engine 来扩展个人检索。
         error 为 None 表示允许。
     """
     event = wrapper_context.context.event
-    access = await resolve_event_memory_access(config_manager, plugin_context, event)
-    if not access.allowed:
-        return event, None, None, None, {"error": "memory access is not allowed"}
-    return (
-        event,
-        access.scope,
-        access.recall_persona_id,
-        access.extra_read_scopes,
-        None,
+    access = await resolve_event_memory_access(
+        config_manager, plugin_context, event, read_engine=read_engine
     )
+    if not access.allowed:
+        return event, access, {"error": "memory access is not allowed"}
+    return event, access, None
 
 
 def _event_value(event: Any, method_name: str) -> str:

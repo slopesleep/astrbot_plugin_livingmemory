@@ -113,13 +113,11 @@ class MemoryForgetTool(FunctionTool[AstrAgentContext]):
             )
 
         try:
-            (
-                event,
-                recall_session_id,
-                recall_persona_id,
-                _extra_scopes,
-                access_error,
-            ) = await resolve_tool_access(self.config_manager, self.context, context)
+            event, access, access_error = await resolve_tool_access(
+                self.config_manager, self.context, context
+            )
+            recall_session_id = access.scope
+            recall_persona_id = access.recall_persona_id
             with adapter_access(self.config_manager, event):
                 if access_error is not None:
                     return _json_result({"forgotten": False, **access_error})

@@ -28,6 +28,7 @@ from .memory_scope import (
     resolve_memory_scope,
 )
 from .memory_source import serialize_source_messages
+from .wechat_memory import source_label, visible_hits
 from .models.conversation_models import SummaryCommittedCancelled
 from .retrieval.recall_trace import trace_request_context
 from .validators.index_maintenance import IndexValidator
@@ -170,7 +171,7 @@ class CommandHandler(
         # 与召回、反思、Agent 工具共用同一套白名单/人格/作用域解析，
         # 避免 global/user 作用域下命令搜不到数据。
         access = await resolve_event_memory_access(
-            self.config_manager, self.context, event
+            self.config_manager, self.context, event, read_engine=self.memory_engine
         )
         if not access.allowed:
             yield event.plain_result(t("search.access_denied"))
@@ -195,7 +196,9 @@ class CommandHandler(
                 # 解耦模式与频道记忆会带来附加作用域；无附加作用域时保持原调用形态。
                 if access.extra_read_scopes:
                     search_kwargs["extra_scopes"] = access.extra_read_scopes
-                results = await engine.search_memories(**search_kwargs)
+                results = visible_hits(
+                    access, await engine.search_memories(**search_kwargs)
+                )
 
             if not results:
                 yield event.plain_result(t("search.no_results", query=query))
@@ -209,6 +212,8 @@ class CommandHandler(
                     if len(result.content) > 100
                     else result.content
                 )
+                if access.wechat_origin:
+                    content = f"[{source_label(result.metadata)}] {content}"
                 raw_breakdown = getattr(result, "score_breakdown", {})
                 breakdown = raw_breakdown if isinstance(raw_breakdown, dict) else {}
                 message += t(

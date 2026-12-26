@@ -91,6 +91,9 @@ def _memory_metadata_rows(metadata: dict, markers: tuple[str, ...]) -> list[str]
     """
     rows: list[str] = []
 
+    if metadata.get("_wechat_sources"):
+        rows.append(_compact_injection_text(metadata["_wechat_sources"], markers))
+
     # 稳定身份优先：participants 是模型写的昵称，同名/改名后无法区分；
     # participant_identities 记录各发送者的平台账号，用它补上可区分的后缀。
     identities = metadata.get("participant_identities")

@@ -4,6 +4,7 @@ import asyncio
 from typing import Any
 
 from ..memory_scope import memory_scope_visible, merge_memory_scopes
+from ..wechat_memory import source_label, verified_source
 
 
 async def read_memory_evidence_core(
@@ -14,6 +15,7 @@ async def read_memory_evidence_core(
     memory_id: int,
     include_source: bool = False,
     extra_scopes: list[str] | None = None,
+    verify_wechat: bool = False,
 ) -> dict[str, Any]:
     """加载当前可见证据；不存在与越权不可区分，真实存储错误向上传播。"""
     try:
@@ -28,6 +30,13 @@ async def read_memory_evidence_core(
     scope_filter = merge_memory_scopes(recall_session_id, extra_scopes)
     if (
         not memory_scope_visible(metadata, scope_filter)
+        or (
+            verify_wechat
+            and (
+                verified_source(metadata) is None
+                or metadata.get("superseded_by") is not None
+            )
+        )
         or (
             recall_persona_id is not None
             and metadata.get("persona_id") != recall_persona_id
@@ -51,6 +60,8 @@ async def read_memory_evidence_core(
         "source_status": "not_requested",
         "source_messages": [],
     }
+    if verify_wechat:
+        result["origin"] = source_label(metadata)
     if not include_source:
         return result
 

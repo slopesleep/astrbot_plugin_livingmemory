@@ -605,6 +605,9 @@ class PluginInitializer(
                 "atom_enabled": self.config_manager.get(
                     "graph_memory.atom_enabled", True
                 ),
+                "wechat_person_memory": self.config_manager.get(
+                    "filtering_settings.wechat_person_memory", True
+                ),
                 "include_source_time_tags": self.config_manager.get(
                     "reflection_engine.include_source_time_tags", True
                 ),

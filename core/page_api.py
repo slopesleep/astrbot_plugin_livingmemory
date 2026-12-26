@@ -208,6 +208,7 @@ class PluginPageApi:
             ["POST"],
             "Merge selected memories and archive originals",
         ),
+        ("profiles/wechat", "wechat_people", ["GET"], "WeChat personal memory sources"),
         ("profiles", "list_profiles", ["GET"], "LivingMemory Page profiles"),
         (
             "profiles/detail",
@@ -567,6 +568,23 @@ class PluginPageApi:
         return await self.settings_handler.update_config()
 
     # ---- 用户档案路由 ----
+
+    async def wechat_people(self):
+        """按机器人、微信用户和人格查看长期记忆的来源。"""
+        from .page_api_modules.wechat_people import person_page
+
+        ready, error = await self._ensure_plugin_ready(wait=False)
+        if error is not None or ready is None:
+            return error
+        page = self.profile_handler._parse_positive_int(request.args.get("page")) or 1
+        return self.utils.ok(
+            await person_page(
+                ready["memory_engine"],
+                str(request.args.get("person", "")),
+                page,
+                str(request.args.get("q", "")).strip()[:128],
+            )
+        )
 
     async def list_profiles(self):
         """列出用户档案（可选 scope/persona_id 过滤）。"""

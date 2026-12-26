@@ -13,6 +13,7 @@
  * 页面本身不直接操作后端存储；所有编辑都在草稿里进行，保存时整份 profile 提交。
  */
 
+import { mountWeChatPeople } from "./wechat-people.js";
 import { esc, showToast, confirmAction, canDiscardChanges } from "./utils.js";
 
 /* 懒加载页面的文案在模块加载时注册，避免撑大首屏 base bundle。 */
@@ -133,6 +134,7 @@ export class ProfilePage {
     registerProfileMessages();
     ensureProfileStyles();
     const container = this._element("profile-container");
+    mountWeChatPeople(container, this.api);
     if (container && typeof container.addEventListener === "function") {
       container.addEventListener("input", (event) => this._onInput(event));
       container.addEventListener("change", (event) => this._onChange(event));

@@ -9,7 +9,7 @@
 
 > **修改声明 · 2026-12-26**
 >
-> waterwm 基于 [lxfight 的 LivingMemory 2.18.1](https://github.com/lxfight-s-Astrbot-Plugins/astrbot_plugin_livingmemory/tree/bc3d7f07a6f836cf48d1d5e5b793b1a39dd145a8) 维护[此分支](https://github.com/waterwm/astrbot_plugin_livingmemory)，沿用 [AGPL-3.0](LICENSE) 许可证。本次仅更新插件仓库地址和说明文档，记忆存储与召回逻辑保持上游实现。
+> waterwm 基于 [lxfight 的 LivingMemory 2.18.1](https://github.com/lxfight-s-Astrbot-Plugins/astrbot_plugin_livingmemory/tree/bc3d7f07a6f836cf48d1d5e5b793b1a39dd145a8) 维护[此分支](https://github.com/waterwm/astrbot_plugin_livingmemory)，沿用 [AGPL-3.0](LICENSE) 许可证。此分支增加了微信个人记忆、按会话区分来源的召回和管理视图，并更新了仓库地址。
 
 <p align="center">
   <a href="https://lxfight-s-astrbot-plugins.github.io/astrbot_plugin_livingmemory/"><strong>使用文档</strong></a> ·
@@ -23,6 +23,18 @@ LivingMemory 让 AstrBot 记住你的口味、约定和项目进度。聊到相�
 > **你**　周六上午十点，我们在星野书店见。<br>
 > **过了几天，你问**　周六我们几点碰头？<br>
 > **机器人可能回答**　上午十点，在星野书店见。
+
+## 微信个人记忆（此分支）
+
+通过 [waterwm 的仓库](https://github.com/waterwm/astrbot_plugin_livingmemory) 安装此分支。微信原生适配器（`wechat_native`）要开启独立会话（`unique_session=true`），让群会话包含实际发言人的微信 ID。插件的 **微信原生个人记忆**（`filtering_settings.wechat_person_memory`）默认开启。
+
+- 作用域使用 `session` 或启用会话过滤的 `legacy`，开启人格过滤，关闭频道记忆。不同适配器实例、机器人账号、微信用户 ID 和人格分别处理。昵称相同不会关联。
+- 本人私聊可以检索自己在各群独立会话里的长期记忆。群聊只检索该成员在当前群的长期记忆。白名单、群黑名单和独立隔离名单继续生效。
+- 例如小明在私聊和甲群都说买了猫，只在私聊说猫叫布丁。小明私聊时可以回顾两处的记录。在甲群检索不到私聊中的猫名，乙群也不会因此得到甲群的发言。
+- 打开 **记忆面板 → 用户档案 → 微信个人记忆**，可按人搜索事实、查看来源会话、时间和记忆编号。时间优先取会话窗口起点，缺失时显示记忆创建时间。此管理视图可见多个会话，请仅向可信管理员开放。
+- 事实按文本归并，仅忽略部分空白和句末标点。模型能看到本次检索命中的来源，新总结会提示模型拆分细节。不同措辞或旧摘要中的复合事实可能仍分开显示。
+
+原始记忆和档案仍按来源会话写入，无需迁移能识别出独立会话的旧数据。关闭该开关并重载即可停止跨会话召回。共享群会话、`user` / `global` 作用域或开启频道记忆时沿用原有共享设置，此功能无法把已混合的历史记录重新分离。其他插件或聊天上下文有各自的可见范围。
 
 ## 第一次使用
 

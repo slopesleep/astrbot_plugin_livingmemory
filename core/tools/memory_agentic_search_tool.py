@@ -20,6 +20,7 @@ from ..astrbot_compat import (
 from ..base.config_manager import ConfigManager
 from ..memory_scope import adapter_access, resolve_memory_scope
 from ..retrieval.recall_trace import trace_request_context
+from ..wechat_memory import visible_hits
 from .agentic_recall_budget import (
     get_or_create_budget,
     run_within_budget,
@@ -159,13 +160,12 @@ class AgenticMemorySearchTool(FunctionTool[AstrAgentContext]):
                 }
             )
 
-        (
-            event,
-            recall_session_id,
-            recall_persona_id,
-            extra_scopes,
-            access_error,
-        ) = await resolve_tool_access(self.config_manager, self.context, context)
+        event, access, access_error = await resolve_tool_access(
+            self.config_manager, self.context, context, read_engine=self.memory_engine
+        )
+        recall_session_id = access.scope
+        recall_persona_id = access.recall_persona_id
+        extra_scopes = access.extra_read_scopes
         with adapter_access(self.config_manager, event):
             if access_error is not None:
                 return bounded_status(
@@ -184,7 +184,9 @@ class AgenticMemorySearchTool(FunctionTool[AstrAgentContext]):
             # “会话隔离仍然生效”而干扰排查。recall_session_id 仍保留回退语义。
             recall_scope = resolve_memory_scope(self.config_manager, event)
             session_filtered = (
-                recall_scope is not None and recall_scope == event.unified_msg_origin
+                recall_scope is not None
+                and recall_scope == event.unified_msg_origin
+                and not access.person_scopes
             )
 
             budget = get_or_create_budget(event, self.config_manager)
@@ -325,6 +327,7 @@ class AgenticMemorySearchTool(FunctionTool[AstrAgentContext]):
                     }
                 )
 
+            outcome.results = visible_hits(access, outcome.results)
             evidence_by_id: dict[int, dict[str, Any]] = {}
 
             if include_source and outcome.results:
@@ -345,6 +348,7 @@ class AgenticMemorySearchTool(FunctionTool[AstrAgentContext]):
                             memory_id=memory.doc_id,
                             include_source=True,
                             extra_scopes=extra_scopes,
+                            verify_wechat=bool(access.wechat_origin),
                         )
                     except asyncio.CancelledError:
                         raise
@@ -373,6 +377,7 @@ class AgenticMemorySearchTool(FunctionTool[AstrAgentContext]):
                 },
                 budget=budget,
                 evidence_by_id=evidence_by_id,
+                label_wechat=bool(access.wechat_origin),
                 include_source=include_source,
             )
             self._record_tool_trace(request_trace, outcome.results, output)

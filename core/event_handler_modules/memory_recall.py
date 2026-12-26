@@ -16,6 +16,7 @@ from astrbot.api.platform import MessageType
 from astrbot.api.provider import ProviderRequest
 
 from ..astrbot_compat import TextPart, get_event_turn_checkpoint
+from ..wechat_memory import annotate_hits, visible_hits, parse_origin
 from ..memory_scope import (
     is_event_memory_allowed,
     is_suspicious_session_id,
@@ -219,8 +220,13 @@ class MemoryRecall:
                 # on_llm_request 钩子在 _ensure_persona_and_skills 之前触发，
                 # 因此人格需按三级优先级自行解析；召回与写入共用同一解析入口。
                 recall_access = await resolve_event_memory_access(
-                    self.config_manager, self.context, event
+                    self.config_manager,
+                    self.context,
+                    event,
+                    read_engine=self.memory_engine,
                 )
+                if not recall_access.allowed:
+                    return
                 recall_session_id = recall_access.scope
                 # 检索过滤受 use_persona_filtering 控制；写入/档案仍用真实人格。
                 recall_persona_id = recall_access.recall_persona_id
@@ -355,6 +361,11 @@ class MemoryRecall:
                     recall_access.profile_scope(event), recall_access.persona_id
                 )
 
+                recalled_memories = visible_hits(recall_access, recalled_memories)
+                if recall_access.person_scopes:
+                    profile_text = await self._person_profiles(
+                        recall_access, profile_text, recalled_memories
+                    )
                 memory_str = ""
                 if recalled_memories:
                     logger.debug(
@@ -374,6 +385,8 @@ class MemoryRecall:
                     ]
 
                     try:
+                        if recall_access.wechat_origin:
+                            annotate_hits(memory_list)
                         memory_str = format_memories_for_injection(
                             memory_list,
                             private_notice=self._private_memory_notice(),
@@ -445,6 +458,24 @@ class MemoryRecall:
 
         manager = getattr(memory_engine, "profile_manager", None)
         return manager if isinstance(manager, ProfileManager) else None
+
+    async def _person_profiles(self, access, private_text, hits):
+        # 按召回命中优先，限制附加档案的查询量和长度，档案更新仍在来源会话。
+        entries = [f"本人私聊：{private_text}"] if private_text else []
+        ranked = dict.fromkeys(
+            [h.metadata.get("session_id") for h in hits] + list(access.person_scopes)
+        )
+        remaining = 600
+        selected = [s for s in ranked if s in access.person_scopes][:4]
+        for scope in selected:
+            origin = parse_origin(scope)
+            if not origin or not remaining:
+                break
+            text = await self._load_profile_injection_text(scope, access.persona_id)
+            if text:
+                entries.append(f"{origin.label}：{text[:remaining]}")
+                remaining = max(0, remaining - len(text))
+        return "\n".join(entries)
 
     async def _load_profile_injection_text(self, scope, persona_id) -> str:
         """读取当前 scope+persona 的用户档案并渲染为注入文本。
