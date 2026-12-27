@@ -50,6 +50,7 @@ class RecallEngineConfig(BaseModel):
         "system_prompt",
     ] = "extra_user_content"
     auto_remove_injected: bool = True
+    skip_expression_only: bool = True
     inject_with_recent_context: bool = False
     recent_context_max_age_seconds: int = Field(default=7200, ge=0, le=604800)
     private_memory_notice_enabled: bool = True

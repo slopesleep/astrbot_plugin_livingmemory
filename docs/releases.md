@@ -1,5 +1,9 @@
 # 版本与升级
 
+## 2.18.2 · 2026-12-27
+
+slopesleep 分支默认开启 `recall_engine.skip_expression_only`。纯表情、颜文字和标点仍会记入对话，但不单独触发自动检索。混有文字的消息和图片描述照常检索。若要沿用原行为，可关闭“纯表情消息跳过自动召回”。
+
 ## 2.18.1 · 2026-12-17
 
 **LivingMemory 2.18.1 修复了图谱节点扩展慢查询，支持在召回追踪中定位超时阶段，并改进中文检索和偏好纠正。** [下载 2.18.1](https://github.com/lxfight-s-Astrbot-Plugins/astrbot_plugin_livingmemory/releases/tag/2.18.1)

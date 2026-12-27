@@ -360,6 +360,12 @@
                 "type": "bool",
                 "default": true
             },
+            "skip_expression_only": {
+                "description": "纯表情消息跳过自动召回",
+                "hint": "只有表情、颜文字或标点时仍记录对话，跳过本轮自动记忆检索。带文字或图片描述时照常检索。",
+                "type": "bool",
+                "default": true
+            },
             "inject_with_recent_context": {
                 "description": "启用跨轮次上下文扩展检索",
                 "hint": "结合最近对话检索。简短追问且结果未满时，可补入上一轮的一条相关记忆。",

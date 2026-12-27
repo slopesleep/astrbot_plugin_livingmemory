@@ -1,5 +1,9 @@
 # Releases and Upgrades
 
+## 2.18.2 · December 27, 2026
+
+The slopesleep fork enables `recall_engine.skip_expression_only` by default. Messages containing only emoji, emoticons or punctuation stay in the conversation and skip automatic recall. Text and image captions still trigger retrieval. Turn the option off to restore the previous behavior.
+
 ## 2.18.1 · December 17, 2026
 
 **LivingMemory 2.18.1 speeds up graph expansion, shows where recall timed out and improves Chinese search and preference corrections.** [Download 2.18.1](https://github.com/lxfight-s-Astrbot-Plugins/astrbot_plugin_livingmemory/releases/tag/2.18.1)

@@ -356,6 +356,37 @@ async def test_already_summarised_ranges_are_not_summarised_again(handler_bundle
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "text", ["｡\u2060◕\u2060‿\u2060◕\u2060｡", "🥹❤️", "[炸弹] [捂脸]", "……"]
+)
+async def test_reaction_is_saved_without_memory_search(
+    handler_bundle, monkeypatch, text
+):
+    from unittest.mock import AsyncMock
+
+    handler, manager, _, engine, _ = handler_bundle
+    search = AsyncMock(return_value=[])
+    monkeypatch.setattr(engine, "search_memories", search)
+    req = _req(text)
+    await handler.handle_memory_recall(_Event(message_str=text), req)
+    search.assert_not_awaited()
+    assert not _injected(req)
+    assert _text((await _stored_messages(manager, SESSION_ID))[-1]) == text
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("text", ["[炸弹]\n睡不着了", "你呢？", "42", "[发票]"])
+async def test_short_text_still_searches(handler_bundle, monkeypatch, text):
+    from unittest.mock import AsyncMock
+
+    handler, _, _, engine, _ = handler_bundle
+    search = AsyncMock(return_value=[])
+    monkeypatch.setattr(engine, "search_memories", search)
+    await handler.handle_memory_recall(_Event(message_str=text), _req(text))
+    assert search.await_args.kwargs["query"] == text
+
+
+@pytest.mark.asyncio
 async def test_recall_uses_the_event_message_text_as_query(handler_bundle):
     handler, manager, store, engine, db = handler_bundle
     await engine.add_memory(
@@ -526,6 +557,13 @@ async def test_recall_with_recent_context_preserves_oldest_message_and_order(
         timestamp=now - 10,
     )
 
+    await manager.add_message(
+        session_id=SESSION_ID,
+        role="user",
+        content="[炸弹]",
+        sender_id="user-1",
+        timestamp=now - 5,
+    )
     captured_queries: list[str] = []
     real_search = engine.search_memories
 

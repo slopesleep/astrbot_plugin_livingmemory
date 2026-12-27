@@ -40,6 +40,20 @@ if TYPE_CHECKING:
     from .message_utils import MessageUtils
 
 
+_REACTION_TAG = re.compile(
+    r"\[(?:炸弹|烟花|爆竹|庆祝|爱心|心碎|玫瑰|凋谢|拥抱|亲亲|微笑|呲牙|"
+    r"偷笑|捂脸|破涕为笑|笑哭|流泪|大哭|可怜|害羞|旺柴|doge|裂开|苦涩|"
+    r"叹气|让我看看|翻白眼|发呆|调皮|奸笑|吃瓜|强|弱|抱拳|握手|合十|"
+    r"咖啡|蛋糕|月亮|太阳|表情|动画表情|表情包|(?:表情|emoji|face):\d+)\]",
+    re.IGNORECASE,
+)
+
+
+def _expression_only(text: str) -> bool:
+    """无文字的表情、颜文字和标点不提供检索主题。保留短问句、数字和图像描述。"""
+    return not any(ch.isalnum() for ch in _REACTION_TAG.sub("", text))
+
+
 _FOLLOW_UP = re.compile(
     r"^(?:那(?:个|么|时|次|款|它|他|她|些|后来|之前)|这(?:个|件事|些)|刚才|然后|还有呢|后来呢|继续|[它他她]呢|"
     r"what about\b|how about\b|and then\b|what else\b|それ|その時|а потом\b|а что\b)",
@@ -216,6 +230,11 @@ class MemoryRecall:
                         query_for_search = "\n".join([actual_query, *captions]).strip()
                 if not query_for_search:
                     return
+                skip_expressions = self.config_manager.get(
+                    "recall_engine.skip_expression_only", True
+                )
+                if skip_expressions and _expression_only(query_for_search):
+                    return
 
                 # on_llm_request 钩子在 _ensure_persona_and_skills 之前触发，
                 # 因此人格需按三级优先级自行解析；召回与写入共用同一解析入口。
@@ -301,7 +320,13 @@ class MemoryRecall:
                                         skipped_by_age += 1
                                         continue
                                 content = msg.get("content", "")
-                                if content and content.strip():
+                                if (
+                                    content
+                                    and content.strip()
+                                    and not (
+                                        skip_expressions and _expression_only(content)
+                                    )
+                                ):
                                     context_parts.append(content.strip())
                             if context_parts:
                                 expanded = " | ".join(context_parts)
